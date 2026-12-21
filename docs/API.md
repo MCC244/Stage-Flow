@@ -1,11 +1,11 @@
 # Contrat REST / StageFlow
 
-Toutes les routes API utilisent JSON, sauf la connexion standard Spring Security (formulaire URL-encodé). Le navigateur maintient le cookie de session. `GET /api/csrf` retourne `{ "headerName": "X-CSRF-TOKEN", "token": "..." }`. Pour POST/PUT/PATCH/DELETE, transmettre cet en-tête et le cookie ; ne pas désactiver le CSRF. Aucun mot de passe haché n'est renvoyé. Les routes de détail vérifient le rôle et la propriété du stage en service.
+Toutes les routes API utilisent JSON, sauf la connexion standard Spring Security (formulaire URL-encodé). Le navigateur maintient le cookie de session. `GET /api/csrf` retourne `{ "headerName": "X-CSRF-TOKEN", "token": "..." }`. Pour POST/PUT/PATCH/DELETE, transmettre cet en-tête et le cookie ; ne pas désactiver le CSRF. Aucun mot de passe haché n'est renvoyé. Les routes de détail vérifient le rôle et la propriété du stage en service. Avec l’en-tête `Accept: application/json`, `POST /login` répond `200 {"authenticated":true}` ou `401 {"detail":...}` et `POST /logout` répond `204` au lieu de rediriger (utilisé par l’interface React).
 
 | Méthode | Route | Rôle | Corps |
 |---|---|---|---|
 | GET | `/api/me` | Authentifié | — |
-| GET | `/api/csrf` | Authentifié | — |
+| GET | `/api/csrf` | Public (le jeton change après connexion : le relire) | — |
 | GET | `/api/admin/comptes/{role}` | ADMIN | ETUDIANT ou ENSEIGNANT |
 | GET | `/api/admin/comptes/{role}/{id}` | ADMIN | — |
 | POST | `/api/admin/comptes/{role}` | ADMIN | AccountInput |

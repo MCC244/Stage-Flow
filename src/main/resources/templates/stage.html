@@ -1,6 +1,212 @@
-<!doctype html><html lang="fr" xmlns:th="http://www.thymeleaf.org"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>StageFlow | IIT</title><link rel="stylesheet" href="/assets/style.css"></head><body><header><strong>StageFlow / IIT</strong><a href="/">Tableau de bord SSR</a><a href="/csr">Interface CSR</a><a href="/swagger-ui.html">API</a><form th:action="@{/logout}" method="post"><button>Déconnexion</button></form></header><main th:with="s=${detail.stage},role=${me.role.name()},open=${s.statut.name() == 'PLANIFIE' or s.statut.name() == 'EN_COURS'},running=${s.statut.name() == 'EN_COURS'}"><a href="/">← Tous les stages</a><h1 th:text="${s.sujet}"></h1><p th:text="${s.description}"></p><p class="tag" th:text="|${s.statut} · ${s.dateDebut} – ${s.dateFin}|"></p><p th:text="|${s.entreprise.nom} · ${s.etudiant.prenom} ${s.etudiant.nom}|"></p><p th:text="${s.enseignant == null ? 'Sans encadrant' : s.enseignant.prenom + ' ' + s.enseignant.nom}"></p><progress max="100" th:value="${s.avancementValide}"></progress><p th:text="|${s.avancementValide}% validés|"></p><p class="success" th:if="${message}" th:text="${message}"></p>
-<section th:if="${role == 'ADMIN' and open}"><h2>Administration</h2><div class="grid"><form method="post" th:action="@{/stages/{id}/affectation(id=${s.id})}"><label>Encadrant<select name="enseignantId" required><option th:each="t:${teachers}" th:if="${t.actif}" th:value="${t.id}" th:text="|${t.prenom} ${t.nom}|"></option></select></label><button>Affecter</button></form><form method="post" th:action="@{/stages/{id}/statut(id=${s.id})}"><label>Nouveau statut<select name="statut"><option th:if="${!running}">EN_COURS</option><option th:if="${running}">TERMINE</option><option>ANNULE</option></select></label><button>Enregistrer</button></form></div></section>
-<section><h2>Progression</h2><article th:each="p:${detail.progressions}"><strong th:text="|${p.etape} · ${p.pourcentage}% · ${p.statut}|"></strong><p th:text="${p.description}"></p><p th:if="${p.commentaireValidation}" th:text="${p.commentaireValidation}"></p><form th:if="${role == 'ENSEIGNANT' and running and p.statut.name() == 'EN_ATTENTE'}" method="post" th:action="@{/stages/{id}/progressions/{pid}/decision(id=${s.id},pid=${p.id})}"><label>Commentaire<input name="commentaire" maxlength="2000"></label><button name="valide" value="true">Valider</button> <button name="valide" value="false">Refuser</button></form></article><form th:if="${role == 'ETUDIANT' and running}" method="post" th:action="@{/stages/{id}/progressions(id=${s.id})}"><label>Étape<input name="etape" required maxlength="150"></label><label>Description<textarea name="description" required maxlength="4000"></textarea></label><label>Pourcentage<input name="pourcentage" type="number" min="1" max="100" required></label><button>Déclarer</button></form></section>
-<section><h2>Réunions</h2><article th:each="r:${detail.reunions}"><strong th:text="${r.objet}"></strong><p th:text="|${r.dateReunion} · ${r.lieu} · ${r.statut}|"></p><p th:text="${r.compteRendu}"></p></article><form th:if="${role == 'ENSEIGNANT' and open}" method="post" th:action="@{/stages/{id}/reunions(id=${s.id})}"><label>Objet<input name="objet" required maxlength="150"></label><label>Date et heure<input name="dateReunion" type="datetime-local" required></label><label>Lieu<input name="lieu" required maxlength="250"></label><button>Planifier</button></form></section>
-<section><h2>Observations et recommandations</h2><article th:each="o:${detail.observations}"><strong th:text="${o.auteur}"></strong><p th:text="${o.observation}"></p><p th:text="${o.recommandation}"></p></article><form th:if="${role == 'ENSEIGNANT' and open}" method="post" th:action="@{/stages/{id}/observations(id=${s.id})}"><label>Observation<textarea name="observation" required maxlength="4000"></textarea></label><label>Recommandation<textarea name="recommandation" maxlength="4000"></textarea></label><button>Publier</button></form></section>
-<section><h2>Livrables</h2><article th:each="l:${detail.livrables}"><strong th:text="${l.titre}"></strong><p th:text="${l.description}"></p><a th:if="${l.lien}" th:href="${l.lien}" rel="noopener noreferrer" target="_blank">Ouvrir le lien</a></article><form th:if="${role == 'ETUDIANT' and running}" method="post" th:action="@{/stages/{id}/livrables(id=${s.id})}"><label>Titre<input name="titre" required maxlength="150"></label><label>Description<textarea name="description" required maxlength="4000"></textarea></label><label>Lien<input name="lien" type="url" maxlength="2048"></label><button>Déposer</button></form></section></main></body></html>
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head(${detail.stage.sujet})}"></head>
+<body>
+<div class="shell" th:with="s=${detail.stage},role=${me.role.name()},open=${detail.stage.statut.ouvert},running=${detail.stage.statut.name() == 'EN_COURS'}">
+  <aside th:replace="~{fragments :: sidebar('')}"></aside>
+  <main class="content">
+    <a class="back" th:href="@{/}">Retour aux stages</a>
+    <th:block th:replace="~{fragments :: flash}"></th:block>
+
+    <header class="stage-head">
+      <div class="stage-title">
+        <span th:replace="~{fragments :: stageBadge(${s.statut})}"></span>
+        <h1 th:text="${s.sujet}">Sujet</h1>
+        <p class="stage-desc" th:text="${s.description}">Description</p>
+      </div>
+      <div class="actions" th:if="${role == 'ADMIN'}">
+        <a class="btn btn-ghost" th:if="${s.statut.name() == 'PLANIFIE' and #lists.isEmpty(detail.reunions) and #lists.isEmpty(detail.observations)}"
+           th:href="@{/stages/{id}/modifier(id=${s.id})}">Modifier</a>
+        <form method="post" th:action="@{/stages/{id}/supprimer(id=${s.id})}"
+              th:if="${s.statut.name() == 'PLANIFIE' and #lists.isEmpty(detail.reunions) and #lists.isEmpty(detail.progressions) and #lists.isEmpty(detail.observations) and #lists.isEmpty(detail.livrables)}"
+              onsubmit="return confirm('Supprimer définitivement ce stage ?')">
+          <button class="btn btn-ghost">Supprimer</button>
+        </form>
+      </div>
+    </header>
+
+    <dl class="facts">
+      <div>
+        <dt>Étudiant</dt>
+        <dd><span th:text="|${s.etudiant.prenom} ${s.etudiant.nom}|"></span>
+          <small><span th:text="${s.etudiant.matricule}"></span>, <a th:href="|mailto:${s.etudiant.email}|" th:text="${s.etudiant.email}"></a></small></dd>
+      </div>
+      <div>
+        <dt>Entreprise d’accueil</dt>
+        <dd><span th:text="${s.entreprise.nom}"></span><small th:text="|${s.entreprise.secteur}, ${s.entreprise.adresse}|"></small></dd>
+      </div>
+      <div>
+        <dt>Encadrant</dt>
+        <dd th:if="${s.enseignant != null}"><span th:text="|${s.enseignant.prenom} ${s.enseignant.nom}|"></span>
+          <small><a th:href="|mailto:${s.enseignant.email}|" th:text="${s.enseignant.email}"></a></small></dd>
+        <dd th:if="${s.enseignant == null}" class="muted">Pas encore affecté</dd>
+      </div>
+      <div>
+        <dt>Période</dt>
+        <dd th:text="|${#temporals.format(s.dateDebut,'dd/MM/yyyy')} au ${#temporals.format(s.dateFin,'dd/MM/yyyy')}|"></dd>
+      </div>
+    </dl>
+
+    <section class="rail-panel" aria-label="Avancement du stage">
+      <div th:replace="~{fragments :: rail(${s}, ${detail.progressions})}"></div>
+      <div class="rail-legend">
+        <span><strong th:text="|${s.avancementValide} %|">0 %</strong> validés</span>
+        <span class="legend-pending" th:each="p : ${detail.progressions}" th:if="${p.statut.name() == 'EN_ATTENTE'}"
+              th:text="|${p.etape} à ${p.pourcentage} %, en attente de validation|"></span>
+      </div>
+    </section>
+
+    <!-- Administration: assignment and status -->
+    <section class="panel" th:if="${role == 'ADMIN' and open}">
+      <h2>Administration du stage</h2>
+      <div class="admin-forms">
+        <form method="post" th:action="@{/stages/{id}/affectation(id=${s.id})}" class="inline-form">
+          <div class="field">
+            <label for="enseignantId">Encadrant</label>
+            <select id="enseignantId" name="enseignantId" required>
+              <option value="" disabled th:selected="${s.enseignant == null}">Choisir un enseignant</option>
+              <option th:each="t : ${teachers}" th:if="${t.actif}" th:value="${t.id}"
+                      th:selected="${s.enseignant != null and s.enseignant.id == t.id}" th:text="|${t.prenom} ${t.nom}|"></option>
+            </select>
+          </div>
+          <button class="btn">Affecter</button>
+        </form>
+        <form method="post" th:action="@{/stages/{id}/statut(id=${s.id})}" class="inline-form">
+          <div class="field">
+            <label for="statut">Changer le statut</label>
+            <select id="statut" name="statut" required>
+              <option value="EN_COURS" th:if="${!running}">Démarrer (en cours)</option>
+              <option value="TERMINE" th:if="${running}">Clôturer (terminé)</option>
+              <option value="ANNULE">Annuler le stage</option>
+            </select>
+          </div>
+          <button class="btn">Appliquer</button>
+        </form>
+      </div>
+      <p class="hint">Un stage démarre avec un encadrant actif et se clôture une fois validé à 100 %, sans étape en attente.</p>
+    </section>
+
+    <div class="sections">
+      <!-- Progression -->
+      <section class="panel" id="progression">
+        <h2>Progression</h2>
+        <p class="muted" th:if="${#lists.isEmpty(detail.progressions)}">Aucune étape déclarée pour le moment.</p>
+        <ol class="timeline" th:unless="${#lists.isEmpty(detail.progressions)}">
+          <li th:each="p : ${detail.progressions}" class="tl-item" th:classappend="|step-${#strings.toLowerCase(p.statut.name())}|">
+            <div class="tl-head">
+              <h3 th:text="${p.etape}">Étape</h3>
+              <span class="tl-pct" th:text="|${p.pourcentage} %|"></span>
+              <span class="badge" th:classappend="${p.statut.name() == 'VALIDE'} ? 'tone-olive' : (${p.statut.name() == 'REFUSE'} ? 'tone-brick' : 'tone-amber')" th:text="${p.statut.libelle}"></span>
+            </div>
+            <p th:text="${p.description}"></p>
+            <blockquote th:if="${p.commentaireValidation}" th:text="${p.commentaireValidation}"></blockquote>
+            <form th:if="${role == 'ENSEIGNANT' and running and p.statut.name() == 'EN_ATTENTE'}" method="post" class="decision"
+                  th:action="@{/stages/{id}/progressions/{pid}/decision(id=${s.id},pid=${p.id})}">
+              <div class="field">
+                <label th:for="|c${p.id}|">Commentaire <span class="hint">(obligatoire en cas de refus)</span></label>
+                <textarea th:id="|c${p.id}|" name="commentaire" maxlength="2000" rows="2"></textarea>
+              </div>
+              <div class="form-actions">
+                <button class="btn btn-ghost" name="valide" value="false">Refuser</button>
+                <button class="btn btn-primary" name="valide" value="true" th:text="|Valider ${p.pourcentage} %|">Valider</button>
+              </div>
+            </form>
+          </li>
+        </ol>
+        <form th:if="${role == 'ETUDIANT' and running and !pending and s.avancementValide < 100}" method="post" class="sub-form"
+              th:action="@{/stages/{id}/progressions(id=${s.id})}">
+          <h3>Déclarer une étape</h3>
+          <div class="field"><label for="etape">Étape</label><input id="etape" name="etape" required maxlength="150"></div>
+          <div class="field"><label for="pdesc">Travail réalisé</label><textarea id="pdesc" name="description" required maxlength="4000" rows="3"></textarea></div>
+          <div class="field"><label for="pourcentage">Avancement atteint (%)</label>
+            <input id="pourcentage" name="pourcentage" type="number" th:min="${s.avancementValide + 1}" max="100" required>
+            <small class="hint" th:text="|Doit dépasser les ${s.avancementValide} % déjà validés.|"></small></div>
+          <button class="btn btn-primary">Déclarer l’étape</button>
+        </form>
+        <p class="hint" th:if="${role == 'ETUDIANT' and running and pending}">Une étape attend la décision de votre encadrant.</p>
+      </section>
+
+      <!-- Meetings -->
+      <section class="panel" id="reunions">
+        <h2>Réunions de suivi</h2>
+        <p class="muted" th:if="${#lists.isEmpty(detail.reunions)}">Aucune réunion planifiée.</p>
+        <ul class="cards" th:unless="${#lists.isEmpty(detail.reunions)}">
+          <li class="card" th:each="r : ${detail.reunions}">
+            <div class="card-head">
+              <h3 th:text="${r.objet}">Objet</h3>
+              <span class="badge" th:classappend="${r.statut.name() == 'REALISEE'} ? 'tone-olive' : (${r.statut.name() == 'ANNULEE'} ? 'tone-brick' : 'tone-sky')" th:text="${r.statut.libelle}"></span>
+            </div>
+            <p class="muted" th:text="|${#temporals.format(r.dateReunion,'dd/MM/yyyy HH:mm')}, ${r.lieu}|"></p>
+            <div class="report" th:if="${r.compteRendu}"><strong>Compte rendu</strong><p th:text="${r.compteRendu}"></p></div>
+            <details th:if="${role == 'ENSEIGNANT' and open and r.statut.name() == 'PLANIFIEE'}" class="close-meeting">
+              <summary>Clôturer ou supprimer</summary>
+              <form method="post" th:action="@{/stages/{id}/reunions/{mid}/statut(id=${s.id},mid=${r.id})}">
+                <div class="field">
+                  <label th:for="|cr${r.id}|">Compte rendu <span class="hint">(obligatoire si réalisée)</span></label>
+                  <textarea th:id="|cr${r.id}|" name="compteRendu" maxlength="4000" rows="3"></textarea>
+                </div>
+                <div class="form-actions">
+                  <button class="btn btn-ghost" name="statut" value="ANNULEE">Marquer annulée</button>
+                  <button class="btn btn-primary" name="statut" value="REALISEE">Marquer réalisée</button>
+                </div>
+              </form>
+              <form method="post" th:action="@{/stages/{id}/reunions/{mid}/supprimer(id=${s.id},mid=${r.id})}"
+                    onsubmit="return confirm('Supprimer cette réunion ?')">
+                <button class="link-btn">Supprimer la réunion</button>
+              </form>
+            </details>
+          </li>
+        </ul>
+        <form th:if="${role == 'ENSEIGNANT' and open}" method="post" class="sub-form" th:action="@{/stages/{id}/reunions(id=${s.id})}">
+          <h3>Planifier une réunion</h3>
+          <div class="field"><label for="objet">Objet</label><input id="objet" name="objet" required maxlength="150"></div>
+          <div class="field"><label for="dateReunion">Date et heure</label>
+            <input id="dateReunion" name="dateReunion" type="datetime-local" required th:min="|${s.dateDebut}T00:00|" th:max="|${s.dateFin}T23:59|"></div>
+          <div class="field"><label for="lieu">Lieu</label><input id="lieu" name="lieu" required maxlength="250"></div>
+          <button class="btn btn-primary">Planifier</button>
+        </form>
+      </section>
+
+      <!-- Observations -->
+      <section class="panel" id="observations">
+        <h2>Observations et recommandations</h2>
+        <p class="muted" th:if="${#lists.isEmpty(detail.observations)}">Aucune observation de l’encadrant.</p>
+        <ul class="notes" th:unless="${#lists.isEmpty(detail.observations)}">
+          <li class="note" th:each="o : ${detail.observations}">
+            <p th:text="${o.observation}"></p>
+            <p class="recommendation" th:if="${o.recommandation}"><strong>Recommandation</strong><span th:text="${o.recommandation}"></span></p>
+            <p class="muted small" th:text="${o.auteur}"></p>
+          </li>
+        </ul>
+        <form th:if="${role == 'ENSEIGNANT' and open}" method="post" class="sub-form" th:action="@{/stages/{id}/observations(id=${s.id})}">
+          <h3>Nouvelle observation</h3>
+          <div class="field"><label for="observation">Observation</label><textarea id="observation" name="observation" required maxlength="4000" rows="3"></textarea></div>
+          <div class="field"><label for="recommandation">Recommandation (facultatif)</label><textarea id="recommandation" name="recommandation" maxlength="4000" rows="2"></textarea></div>
+          <button class="btn btn-primary">Publier</button>
+        </form>
+      </section>
+
+      <!-- Deliverables -->
+      <section class="panel" id="livrables">
+        <h2>Livrables</h2>
+        <p class="muted" th:if="${#lists.isEmpty(detail.livrables)}">Aucun livrable déposé.</p>
+        <ul class="cards" th:unless="${#lists.isEmpty(detail.livrables)}">
+          <li class="card" th:each="l : ${detail.livrables}">
+            <h3 th:text="${l.titre}">Titre</h3>
+            <p th:text="${l.description}"></p>
+            <a th:if="${l.lien}" th:href="${l.lien}" rel="noopener noreferrer" target="_blank" class="ext-link">Ouvrir le document</a>
+          </li>
+        </ul>
+        <form th:if="${role == 'ETUDIANT' and running}" method="post" class="sub-form" th:action="@{/stages/{id}/livrables(id=${s.id})}">
+          <h3>Déposer un livrable</h3>
+          <div class="field"><label for="titre">Titre</label><input id="titre" name="titre" required maxlength="150"></div>
+          <div class="field"><label for="ldesc">Description</label><textarea id="ldesc" name="description" required maxlength="4000" rows="2"></textarea></div>
+          <div class="field"><label for="lien">Lien (http ou https)</label><input id="lien" name="lien" type="url" maxlength="2048" placeholder="https://"></div>
+          <button class="btn btn-primary">Déposer</button>
+        </form>
+      </section>
+    </div>
+  </main>
+</div>
+</body>
+</html>

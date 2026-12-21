@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head(${stageId == null} ? 'Créer un stage' : 'Modifier le stage')}"></head>
+<body>
+<div class="shell">
+  <aside th:replace="~{fragments :: sidebar('stage-form')}"></aside>
+  <main class="content narrow">
+    <a class="back" th:href="${stageId == null} ? @{/} : @{/stages/{id}(id=${stageId})}">Retour</a>
+    <header class="page-head">
+      <div>
+        <h1 th:text="${stageId == null} ? 'Créer un stage' : 'Modifier le stage'">Créer un stage</h1>
+        <p class="muted">Le stage est créé au statut « planifié ». Il démarre une fois un encadrant affecté.</p>
+      </div>
+    </header>
+    <th:block th:replace="~{fragments :: flash}"></th:block>
+
+    <div class="empty" th:if="${#lists.isEmpty(students) or #lists.isEmpty(companies)}">
+      <p class="empty-title">Il manque des données</p>
+      <p class="muted">Créez au moins un étudiant actif et une entreprise d’accueil avant de créer un stage.</p>
+      <p><a th:href="@{/admin/comptes/ETUDIANT}">Étudiants</a> · <a th:href="@{/admin/entreprises}">Entreprises</a></p>
+    </div>
+
+    <form class="panel form-grid" method="post" th:unless="${#lists.isEmpty(students) or #lists.isEmpty(companies)}"
+          th:action="${stageId == null} ? @{/stages} : @{/stages/{id}/modifier(id=${stageId})}">
+      <div class="field field-wide"><label for="sujet">Sujet</label>
+        <input id="sujet" name="sujet" required maxlength="200" th:value="${current?.sujet}"></div>
+      <div class="field field-wide"><label for="description">Description</label>
+        <textarea id="description" name="description" required maxlength="4000" rows="4" th:text="${current?.description}"></textarea></div>
+      <div class="field"><label for="dateDebut">Début</label>
+        <input id="dateDebut" name="dateDebut" type="date" required th:value="${current?.dateDebut}"></div>
+      <div class="field"><label for="dateFin">Fin</label>
+        <input id="dateFin" name="dateFin" type="date" required th:value="${current?.dateFin}"></div>
+      <div class="field"><label for="etudiantId">Étudiant</label>
+        <select id="etudiantId" name="etudiantId" required>
+          <option value="" disabled th:selected="${current == null}">Choisir un étudiant</option>
+          <option th:each="a : ${students}" th:value="${a.id}" th:selected="${current != null and current.etudiant.id == a.id}"
+                  th:text="|${a.prenom} ${a.nom} (${a.matricule})|"></option>
+        </select></div>
+      <div class="field"><label for="entrepriseId">Entreprise d’accueil</label>
+        <select id="entrepriseId" name="entrepriseId" required>
+          <option value="" disabled th:selected="${current == null}">Choisir une entreprise</option>
+          <option th:each="c : ${companies}" th:value="${c.id}" th:selected="${current != null and current.entreprise.id == c.id}" th:text="${c.nom}"></option>
+        </select></div>
+      <div class="field field-wide"><label for="enseignantId">Enseignant encadrant</label>
+        <select id="enseignantId" name="enseignantId">
+          <option value="">Pas encore d’encadrant</option>
+          <option th:each="t : ${teachers}" th:value="${t.id}" th:selected="${current != null and current.enseignant != null and current.enseignant.id == t.id}"
+                  th:text="${t.specialite == null} ? |${t.prenom} ${t.nom}| : |${t.prenom} ${t.nom}, ${t.specialite}|"></option>
+        </select>
+        <small class="hint">Facultatif à la création, obligatoire pour démarrer le stage.</small></div>
+      <div class="form-actions field-wide">
+        <button class="btn btn-primary" th:text="${stageId == null} ? 'Créer le stage' : 'Enregistrer les modifications'">Créer le stage</button>
+      </div>
+    </form>
+  </main>
+</div>
+</body>
+</html>

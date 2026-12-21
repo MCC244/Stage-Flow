@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(title)">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#1b2a33">
+  <title th:text="|${title} · StageFlow|">StageFlow</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" th:href="@{/assets/fonts.css}">
+  <link rel="stylesheet" th:href="@{/assets/style.css}">
+</head>
+<body>
+
+<!-- Sidebar navigation, adapted to the signed-in role. `active` names the current entry. -->
+<aside class="sidebar" th:fragment="sidebar(active)">
+  <a class="brand" th:href="@{/}">
+    <span class="brand-mark" aria-hidden="true"></span>
+    <span>StageFlow<small>Institut International de Technologie</small></span>
+  </a>
+  <input type="checkbox" id="menu-check" class="menu-check">
+  <label for="menu-check" class="menu-toggle">Menu</label>
+  <nav aria-label="Navigation principale" th:if="${me != null}">
+    <a th:href="@{/}" th:classappend="${active == 'home'} ? 'active'"
+       th:text="${me.role.name() == 'ADMIN'} ? 'Vue d’ensemble' : (${me.role.name() == 'ENSEIGNANT'} ? 'Mes étudiants' : 'Mon stage')">Accueil</a>
+    <th:block th:if="${me.role.name() == 'ADMIN'}">
+      <a th:href="@{/stages/nouveau}" th:classappend="${active == 'stage-form'} ? 'active'">Créer un stage</a>
+      <a th:href="@{/admin/comptes/ETUDIANT}" th:classappend="${active == 'ETUDIANT'} ? 'active'">Étudiants</a>
+      <a th:href="@{/admin/comptes/ENSEIGNANT}" th:classappend="${active == 'ENSEIGNANT'} ? 'active'">Enseignants</a>
+      <a th:href="@{/admin/entreprises}" th:classappend="${active == 'entreprises'} ? 'active'">Entreprises</a>
+    </th:block>
+  </nav>
+  <div class="sidebar-foot">
+    <div class="who" th:if="${me != null}">
+      <span class="avatar" aria-hidden="true" th:text="${#strings.toUpperCase(#strings.substring(me.prenom,0,1) + #strings.substring(me.nom,0,1))}">AB</span>
+      <span><span th:text="|${me.prenom} ${me.nom}|">Nom</span><small th:text="${me.role.libelle}">Rôle</small></span>
+    </div>
+    <a class="side-link" href="/app/">Application interactive (CSR)</a>
+    <a class="side-link" href="/swagger-ui.html">Documentation de l’API</a>
+    <form th:action="@{/logout}" method="post"><button class="side-link">Se déconnecter</button></form>
+  </div>
+</aside>
+
+<!-- Flash messages set by the controllers (success) and by WebExceptionHandler (failed form). -->
+<th:block th:fragment="flash">
+  <p class="flash flash-ok" role="status" th:if="${message}" th:text="${message}">Modification enregistrée.</p>
+  <p class="flash flash-error" role="alert" th:if="${error}" th:text="${error}">Erreur</p>
+</th:block>
+
+<!-- Validated progress rail. Parameters: the stage view and (optionally) its progressions. -->
+<div th:fragment="rail(stage, steps)" class="rail" th:classappend="${steps != null} ? 'rail-large'"
+     role="img" th:attr="aria-label=|${stage.avancementValide} % validés|">
+  <div class="rail-track">
+    <div class="rail-fill" th:style="|width: ${stage.avancementValide}%|"></div>
+    <th:block th:if="${steps != null}">
+      <span th:each="p : ${steps}" class="rail-step" th:classappend="|step-${#strings.toLowerCase(p.statut.name())}|"
+            th:style="|left: ${p.pourcentage}%|" th:title="|${p.etape} : ${p.pourcentage} % (${p.statut.libelle})|"></span>
+    </th:block>
+  </div>
+</div>
+
+<span th:fragment="stageBadge(statut)" class="badge"
+      th:classappend="${statut.name() == 'EN_COURS'} ? 'tone-olive' : (${statut.name() == 'PLANIFIE'} ? 'tone-sky' : (${statut.name() == 'ANNULE'} ? 'tone-brick' : 'tone-violet'))"
+      th:text="${statut.libelle}">Statut</span>
+
+</body>
+</html>

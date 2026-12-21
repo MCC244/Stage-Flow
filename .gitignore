@@ -6,3 +6,6 @@
 *.iml
 *.log
 .DS_Store
+/frontend/node/
+/frontend/node_modules/
+/frontend/dist/

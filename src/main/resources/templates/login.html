@@ -1,1 +1,36 @@
-<!doctype html><html lang="fr" xmlns:th="http://www.thymeleaf.org"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>StageFlow | IIT</title><link rel="stylesheet" href="/assets/style.css"></head><body><main class="login"><section><p class="tag">IIT · GESTION DES STAGES</p><h1>StageFlow</h1><p class="muted">Connectez-vous à votre espace de suivi.</p><p class="error" th:if="${param.error}">Identifiants incorrects ou compte désactivé.</p><p class="success" th:if="${param.logout}">Vous êtes déconnecté.</p><form th:action="@{/login}" method="post"><label>Email<input name="username" type="email" required autocomplete="username"></label><label>Mot de passe<input name="password" type="password" required autocomplete="current-password"></label><button>Se connecter</button></form></section></main></body></html>
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Connexion')}"></head>
+<body>
+<div class="login-page">
+  <section class="login-story" aria-hidden="true">
+    <p class="login-brand">StageFlow</p>
+    <p class="login-lede">Du sujet à la soutenance, chaque étape du stage validée au même endroit.</p>
+    <div class="login-rail">
+      <span style="left:20%" class="done">Analyse</span>
+      <span style="left:45%" class="done">Conception</span>
+      <span style="left:70%" class="wait">Réalisation</span>
+      <span style="left:100%">Soutenance</span>
+    </div>
+  </section>
+  <section class="login-panel">
+    <form class="login-form" th:action="@{/login}" method="post">
+      <h1>Connexion</h1>
+      <p class="muted">Étudiants, enseignants et administration utilisent le même compte institutionnel.</p>
+      <p class="flash flash-error" role="alert" th:if="${param.error}">Identifiants incorrects ou compte désactivé.</p>
+      <p class="flash flash-ok" role="status" th:if="${param.logout}">Vous êtes déconnecté.</p>
+      <div class="field">
+        <label for="username">Adresse e-mail</label>
+        <input id="username" name="username" type="email" required autocomplete="username" autofocus>
+      </div>
+      <div class="field">
+        <label for="password">Mot de passe</label>
+        <input id="password" name="password" type="password" required autocomplete="current-password">
+      </div>
+      <button class="btn btn-primary btn-block">Se connecter</button>
+      <p class="muted small login-alt"><a href="/app/">Ouvrir l’application interactive (CSR)</a></p>
+    </form>
+  </section>
+</div>
+</body>
+</html>
