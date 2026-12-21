@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#16222a" />
+    <meta name="description" content="StageFlow : suivi des stages de l’Institut International de Technologie." />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>StageFlow · IIT</title>
+    <script>
+      // Apply the saved (or system) theme before the first paint to avoid a flash.
+      try {
+        var t = localStorage.getItem('stageflow-theme');
+        if (!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        document.documentElement.dataset.theme = t;
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>

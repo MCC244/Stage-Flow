@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head(${role.name() == 'ETUDIANT'} ? 'Étudiants' : 'Enseignants')}"></head>
+<body>
+<div class="shell" th:with="student=${role.name() == 'ETUDIANT'}">
+  <aside th:replace="~{fragments :: sidebar(${role.name()})}"></aside>
+  <main class="content">
+    <header class="page-head">
+      <div>
+        <h1 th:text="${student} ? 'Étudiants' : 'Enseignants'">Comptes</h1>
+        <p class="muted" th:text="${student} ? 'Comptes des étudiants en stage ou à placer.' : 'Enseignants pouvant encadrer des stages.'"></p>
+      </div>
+    </header>
+    <th:block th:replace="~{fragments :: flash}"></th:block>
+
+    <div class="split">
+      <div>
+        <div class="empty" th:if="${#lists.isEmpty(accounts)}"><p class="empty-title">Aucun compte</p><p class="muted">Ajoutez le premier compte avec le formulaire.</p></div>
+        <div class="table-wrap" th:unless="${#lists.isEmpty(accounts)}">
+          <table class="table">
+            <thead><tr>
+              <th scope="col">Nom</th><th scope="col">E-mail</th>
+              <th scope="col" th:if="${student}">Matricule</th>
+              <th scope="col">État</th><th scope="col"><span class="sr-only">Actions</span></th>
+            </tr></thead>
+            <tbody>
+            <tr th:each="a : ${accounts}" th:classappend="${!a.actif} ? 'row-muted'">
+              <td><span th:text="|${a.prenom} ${a.nom}|"></span><small class="block muted" th:text="${a.specialite}"></small></td>
+              <td th:text="${a.email}"></td>
+              <td th:if="${student}" th:text="${a.matricule}"></td>
+              <td><span class="badge" th:classappend="${a.actif} ? 'tone-olive' : 'tone-ink'" th:text="${a.actif} ? 'Actif' : 'Désactivé'"></span></td>
+              <td class="row-actions">
+                <a class="btn btn-small btn-ghost" th:href="@{/admin/comptes/{r}/{id}(r=${role.name()},id=${a.id})}">Modifier</a>
+                <form method="post" th:action="@{/admin/comptes/{r}/{id}/actif(r=${role.name()},id=${a.id})}">
+                  <input type="hidden" name="actif" th:value="${!a.actif}">
+                  <button class="btn btn-small btn-ghost" th:text="${a.actif} ? 'Désactiver' : 'Réactiver'">Désactiver</button>
+                </form>
+                <form method="post" th:action="@{/admin/comptes/{r}/{id}/supprimer(r=${role.name()},id=${a.id})}"
+                      onsubmit="return confirm('Supprimer ce compte ? Un compte lié à un stage ne peut pas être supprimé.')">
+                  <button class="btn btn-small btn-ghost">Supprimer</button>
+                </form>
+              </td>
+            </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <form class="panel side-form" method="post"
+            th:action="${current == null} ? @{/admin/comptes/{r}(r=${role.name()})} : @{/admin/comptes/{r}/{id}(r=${role.name()},id=${current.id})}">
+        <h2 th:text="${current == null} ? (${student} ? 'Ajouter un étudiant' : 'Ajouter un enseignant') : |Modifier ${current.prenom} ${current.nom}|">Ajouter</h2>
+        <div class="field"><label for="prenom">Prénom</label><input id="prenom" name="prenom" required maxlength="100" th:value="${current?.prenom}"></div>
+        <div class="field"><label for="nom">Nom</label><input id="nom" name="nom" required maxlength="100" th:value="${current?.nom}"></div>
+        <div class="field"><label for="email">Adresse e-mail</label><input id="email" name="email" type="email" required maxlength="254" th:value="${current?.email}"></div>
+        <div class="field" th:if="${student}"><label for="matricule">Matricule</label><input id="matricule" name="matricule" required maxlength="50" th:value="${current?.matricule}"></div>
+        <div class="field"><label for="specialite" th:text="${student} ? 'Filière' : 'Spécialité'">Spécialité</label><input id="specialite" name="specialite" maxlength="120" th:value="${current?.specialite}"></div>
+        <div class="field"><label for="password" th:text="${current == null} ? 'Mot de passe initial' : 'Nouveau mot de passe'">Mot de passe</label>
+          <input id="password" name="password" type="password" minlength="8" maxlength="72" autocomplete="new-password" th:required="${current == null}">
+          <small class="hint" th:text="${current == null} ? '8 caractères minimum.' : 'Laisser vide pour conserver le mot de passe actuel.'"></small></div>
+        <input type="hidden" name="actif" th:value="${current == null} ? true : ${current.actif}">
+        <div class="form-actions">
+          <a class="btn btn-ghost" th:if="${current != null}" th:href="@{/admin/comptes/{r}(r=${role.name()})}">Annuler</a>
+          <button class="btn btn-primary" th:text="${current == null} ? 'Créer le compte' : 'Enregistrer'">Créer</button>
+        </div>
+      </form>
+    </div>
+  </main>
+</div>
+</body>
+</html>

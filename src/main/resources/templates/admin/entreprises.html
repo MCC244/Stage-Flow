@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Entreprises')}"></head>
+<body>
+<div class="shell">
+  <aside th:replace="~{fragments :: sidebar('entreprises')}"></aside>
+  <main class="content">
+    <header class="page-head">
+      <div>
+        <h1>Entreprises d’accueil</h1>
+        <p class="muted">Les organismes qui accueillent les stagiaires de l’institut.</p>
+      </div>
+    </header>
+    <th:block th:replace="~{fragments :: flash}"></th:block>
+
+    <div class="split">
+      <div>
+        <div class="empty" th:if="${#lists.isEmpty(companies)}"><p class="empty-title">Aucune entreprise</p><p class="muted">Ajoutez une entreprise avant de créer un stage.</p></div>
+        <div class="table-wrap" th:unless="${#lists.isEmpty(companies)}">
+          <table class="table">
+            <thead><tr><th scope="col">Entreprise</th><th scope="col">Adresse</th><th scope="col">Contact</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+            <tbody>
+            <tr th:each="c : ${companies}">
+              <td><span th:text="${c.nom}"></span><small class="block muted" th:text="${c.secteur}"></small></td>
+              <td th:text="${c.adresse}"></td>
+              <td><a th:if="${c.email}" th:href="|mailto:${c.email}|" th:text="${c.email}"></a><small class="block muted" th:text="${c.telephone}"></small></td>
+              <td class="row-actions">
+                <a class="btn btn-small btn-ghost" th:href="@{/admin/entreprises/{id}(id=${c.id})}">Modifier</a>
+                <form method="post" th:action="@{/admin/entreprises/{id}/supprimer(id=${c.id})}"
+                      onsubmit="return confirm('Supprimer cette entreprise ? Une entreprise liée à un stage ne peut pas être supprimée.')">
+                  <button class="btn btn-small btn-ghost">Supprimer</button>
+                </form>
+              </td>
+            </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <form class="panel side-form" method="post" th:action="${current == null} ? @{/admin/entreprises} : @{/admin/entreprises/{id}(id=${current.id})}">
+        <h2 th:text="${current == null} ? 'Ajouter une entreprise' : |Modifier ${current.nom}|">Ajouter une entreprise</h2>
+        <div class="field"><label for="nom">Nom</label><input id="nom" name="nom" required maxlength="150" th:value="${current?.nom}"></div>
+        <div class="field"><label for="secteur">Secteur d’activité</label><input id="secteur" name="secteur" required maxlength="120" th:value="${current?.secteur}"></div>
+        <div class="field"><label for="adresse">Adresse</label><input id="adresse" name="adresse" required maxlength="250" th:value="${current?.adresse}"></div>
+        <div class="field"><label for="email">E-mail de contact</label><input id="email" name="email" type="email" maxlength="254" th:value="${current?.email}"></div>
+        <div class="field"><label for="telephone">Téléphone</label><input id="telephone" name="telephone" type="tel" maxlength="40" th:value="${current?.telephone}"></div>
+        <div class="form-actions">
+          <a class="btn btn-ghost" th:if="${current != null}" th:href="@{/admin/entreprises}">Annuler</a>
+          <button class="btn btn-primary" th:text="${current == null} ? 'Ajouter' : 'Enregistrer'">Ajouter</button>
+        </div>
+      </form>
+    </div>
+  </main>
+</div>
+</body>
+</html>

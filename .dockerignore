@@ -5,3 +5,6 @@
 target
 data
 *.log
+frontend/node
+frontend/node_modules
+frontend/dist
