@@ -86,11 +86,6 @@ Dix scénarios JUnit/MockMvc utilisent une base H2 isolée et vérifient les acc
 
 ## Git et collaboration réelle
 
-Ce projet est livré avec un historique Git local. Aucun compte de coéquipier ni Pull Request n'est inventé. Créer un dépôt GitHub **privé et vide**, inviter les deux autres membres, puis depuis le dépôt local :
+Le dépôt du projet est hébergé sur GitHub. Pour rendre le travail collaboratif vérifiable, chaque membre contribue sur une branche dédiée et ouvre une Pull Request vers `main` avec un résumé des changements et des vérifications effectuées. Le rapport doit présenter la répartition réelle du travail, les contributions de chacun, les Pull Requests et les éventuels conflits résolus. Ne mentionner que les contributions et revues réellement effectuées.
 
-```sh
-git remote add origin https://github.com/VOTRE-COMPTE/stageflow.git
-git push -u origin main
-```
-
-Les membres créent leurs branches depuis `main`, réalisent leurs modifications effectives, puis ouvrent des Pull Requests. Voir [workflow collaboratif](docs/COLLABORATION.md) pour la répartition demandée par l'enseignant. Le rapport de travail et le scénario vidéo sont dans `docs/`. Compléter les noms, les PR réellement effectuées et les résultats vérifiés avant remise.
+Avant la remise, ajouter le rapport d'architecture (15 à 20 pages, hors annexes, avec les diagrammes UML commentés) et la vidéo de présentation au dépôt, puis indiquer leurs emplacements réels dans cette documentation.

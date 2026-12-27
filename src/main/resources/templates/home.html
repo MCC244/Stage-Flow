@@ -1,74 +1,162 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments :: head('Accueil')}"></head>
-<body>
-<div class="shell" th:with="role=${me.role.name()}">
-  <aside th:replace="~{fragments :: sidebar('home')}"></aside>
-  <main class="content">
-    <header class="page-head">
-      <div>
-        <h1 th:text="|Bonjour ${me.prenom}|">Bonjour</h1>
-        <p class="muted" th:switch="${role}">
-          <span th:case="'ADMIN'">Les stages de l’institut, leur avancement et ce qui attend une action.</span>
-          <span th:case="'ENSEIGNANT'">Les stages dont vous êtes l’encadrant.</span>
-          <span th:case="*">Votre stage et son suivi.</span>
-        </p>
-      </div>
-      <a class="btn btn-primary" th:if="${role == 'ADMIN'}" th:href="@{/stages/nouveau}">Créer un stage</a>
-    </header>
-    <th:block th:replace="~{fragments :: flash}"></th:block>
+  <head th:replace="~{fragments :: head('Accueil')}"></head>
+  <body>
+    <div class="shell" th:with="role=${me.role.name()}">
+      <aside th:replace="~{fragments :: sidebar('home')}"></aside>
+      <main class="content">
+        <header class="page-head">
+          <div>
+            <h1 th:text="|Bonjour ${me.prenom}|">Bonjour</h1>
+            <p class="muted" th:switch="${role}">
+              <span th:case="'ADMIN'"
+                >Les stages de l’institut, leur avancement et ce qui attend une
+                action.</span
+              >
+              <span th:case="'ENSEIGNANT'"
+                >Les stages dont vous êtes l’encadrant.</span
+              >
+              <span th:case="*">Votre stage et son suivi.</span>
+            </p>
+          </div>
+          <a
+            class="btn btn-primary"
+            th:if="${role == 'ADMIN'}"
+            th:href="@{/stages/nouveau}"
+            >Créer un stage</a
+          >
+        </header>
+        <th:block th:replace="~{fragments :: flash}"></th:block>
 
-    <dl class="figures" th:if="${stats != null}">
-      <div class="figure"><dt>stages</dt><dd th:text="${stats.stages}">0</dd></div>
-      <div class="figure"><a th:href="@{/admin/comptes/ETUDIANT}"><dt>étudiants</dt><dd th:text="${stats.etudiants}">0</dd></a></div>
-      <div class="figure"><a th:href="@{/admin/comptes/ENSEIGNANT}"><dt>enseignants</dt><dd th:text="${stats.enseignants}">0</dd></a></div>
-      <div class="figure"><a th:href="@{/admin/entreprises}"><dt>entreprises d’accueil</dt><dd th:text="${stats.entreprises}">0</dd></a></div>
-      <div class="figure" th:classappend="${stats.validationsEnAttente > 0} ? 'figure-alert'"><dt>étapes à valider</dt><dd th:text="${stats.validationsEnAttente}">0</dd></div>
-    </dl>
+        <dl class="figures" th:if="${stats != null}">
+          <div class="figure">
+            <dt>stages</dt>
+            <dd th:text="${stats.stages}">0</dd>
+          </div>
+          <div class="figure">
+            <a th:href="@{/admin/comptes/ETUDIANT}"
+              ><dt>étudiants</dt>
+              <dd th:text="${stats.etudiants}">0</dd></a
+            >
+          </div>
+          <div class="figure">
+            <a th:href="@{/admin/comptes/ENSEIGNANT}"
+              ><dt>enseignants</dt>
+              <dd th:text="${stats.enseignants}">0</dd></a
+            >
+          </div>
+          <div class="figure">
+            <a th:href="@{/admin/entreprises}"
+              ><dt>entreprises d’accueil</dt>
+              <dd th:text="${stats.entreprises}">0</dd></a
+            >
+          </div>
+          <div
+            class="figure"
+            th:classappend="${stats.validationsEnAttente > 0} ? 'figure-alert'"
+          >
+            <dt>étapes à valider</dt>
+            <dd th:text="${stats.validationsEnAttente}">0</dd>
+          </div>
+        </dl>
 
-    <div class="toolbar">
-      <nav class="chips" aria-label="Filtrer par statut">
-        <a class="chip" th:classappend="${statut == null} ? 'active'" th:href="@{/}">Tous</a>
-        <a th:each="st : ${statuts}" class="chip" th:classappend="${statut == st} ? 'active'"
-           th:href="@{/(statut=${st.name()})}" th:text="${stats != null} ? |${st.libelle} (${stats.parStatut.get(st)})| : ${st.libelle}">Statut</a>
-      </nav>
+        <div class="toolbar">
+          <nav class="chips" aria-label="Filtrer par statut">
+            <a
+              class="chip"
+              th:classappend="${statut == null} ? 'active'"
+              th:href="@{/}"
+              >Tous</a
+            >
+            <a
+              th:each="st : ${statuts}"
+              class="chip"
+              th:classappend="${statut == st} ? 'active'"
+              th:href="@{/(statut=${st.name()})}"
+              th:text="${stats != null} ? |${st.libelle} (${stats.parStatut.get(st)})| : ${st.libelle}"
+              >Statut</a
+            >
+          </nav>
+        </div>
+
+        <div class="empty" th:if="${#lists.isEmpty(stages)}">
+          <p class="empty-title">Aucun stage</p>
+          <p
+            class="muted"
+            th:text="${role == 'ADMIN'} ? 'Créez un stage pour démarrer le suivi.' : 'Les stages apparaîtront ici dès qu’ils seront créés par l’administration.'"
+          >
+            Aucun stage.
+          </p>
+        </div>
+
+        <div class="table-wrap" th:unless="${#lists.isEmpty(stages)}">
+          <table class="table">
+            <thead>
+              <tr>
+                <th scope="col">Sujet</th>
+                <th scope="col" th:if="${role != 'ETUDIANT'}">Étudiant</th>
+                <th scope="col">Entreprise</th>
+                <th scope="col" th:if="${role != 'ENSEIGNANT'}">Encadrant</th>
+                <th scope="col">Période</th>
+                <th scope="col">Statut</th>
+                <th scope="col" class="col-rail">Avancement</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr th:each="s : ${stages}">
+                <td>
+                  <a
+                    class="row-link"
+                    th:href="@{/stages/{id}(id=${s.id})}"
+                    th:text="${s.sujet}"
+                    >Sujet</a
+                  >
+                </td>
+                <td th:if="${role != 'ETUDIANT'}">
+                  <span
+                    th:text="|${s.etudiant.prenom} ${s.etudiant.nom}|"
+                  ></span
+                  ><small
+                    class="block muted"
+                    th:text="${s.etudiant.matricule}"
+                  ></small>
+                </td>
+                <td th:text="${s.entreprise.nom}">Entreprise</td>
+                <td th:if="${role != 'ENSEIGNANT'}">
+                  <span
+                    th:if="${s.enseignant != null}"
+                    th:text="|${s.enseignant.prenom} ${s.enseignant.nom}|"
+                  ></span>
+                  <span class="muted" th:if="${s.enseignant == null}"
+                    >À affecter</span
+                  >
+                </td>
+                <td class="nowrap">
+                  <span
+                    th:text="${#temporals.format(s.dateDebut,'dd/MM/yyyy')}"
+                  ></span
+                  ><small
+                    class="block muted"
+                    th:text="|au ${#temporals.format(s.dateFin,'dd/MM/yyyy')}|"
+                  ></small>
+                </td>
+                <td>
+                  <span
+                    th:replace="~{fragments :: stageBadge(${s.statut})}"
+                  ></span>
+                </td>
+                <td class="col-rail">
+                  <div th:replace="~{fragments :: rail(${s}, null)}"></div>
+                  <small
+                    class="muted"
+                    th:text="|${s.avancementValide} %|"
+                  ></small>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </main>
     </div>
-
-    <div class="empty" th:if="${#lists.isEmpty(stages)}">
-      <p class="empty-title">Aucun stage</p>
-      <p class="muted" th:text="${role == 'ADMIN'} ? 'Créez un stage pour démarrer le suivi.' : 'Les stages apparaîtront ici dès qu’ils seront créés par l’administration.'">Aucun stage.</p>
-    </div>
-
-    <div class="table-wrap" th:unless="${#lists.isEmpty(stages)}">
-      <table class="table">
-        <thead>
-        <tr>
-          <th scope="col">Sujet</th>
-          <th scope="col" th:if="${role != 'ETUDIANT'}">Étudiant</th>
-          <th scope="col">Entreprise</th>
-          <th scope="col" th:if="${role != 'ENSEIGNANT'}">Encadrant</th>
-          <th scope="col">Période</th>
-          <th scope="col">Statut</th>
-          <th scope="col" class="col-rail">Avancement</th>
-        </tr>
-        </thead>
-        <tbody>
-        <tr th:each="s : ${stages}">
-          <td><a class="row-link" th:href="@{/stages/{id}(id=${s.id})}" th:text="${s.sujet}">Sujet</a></td>
-          <td th:if="${role != 'ETUDIANT'}"><span th:text="|${s.etudiant.prenom} ${s.etudiant.nom}|"></span><small class="block muted" th:text="${s.etudiant.matricule}"></small></td>
-          <td th:text="${s.entreprise.nom}">Entreprise</td>
-          <td th:if="${role != 'ENSEIGNANT'}">
-            <span th:if="${s.enseignant != null}" th:text="|${s.enseignant.prenom} ${s.enseignant.nom}|"></span>
-            <span class="muted" th:if="${s.enseignant == null}">À affecter</span>
-          </td>
-          <td class="nowrap"><span th:text="${#temporals.format(s.dateDebut,'dd/MM/yyyy')}"></span><small class="block muted" th:text="|au ${#temporals.format(s.dateFin,'dd/MM/yyyy')}|"></small></td>
-          <td><span th:replace="~{fragments :: stageBadge(${s.statut})}"></span></td>
-          <td class="col-rail"><div th:replace="~{fragments :: rail(${s}, null)}"></div><small class="muted" th:text="|${s.avancementValide} %|"></small></td>
-        </tr>
-        </tbody>
-      </table>
-    </div>
-  </main>
-</div>
-</body>
+  </body>
 </html>
